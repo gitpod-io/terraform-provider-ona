@@ -103,7 +103,7 @@ func validateExecutor(ctx context.Context, value types.Object, requireKnown bool
 }
 
 func validateTrigger(ctx context.Context, trigger TriggerModel, p path.Path, requireKnown bool, diags *diag.Diagnostics) {
-	triggerKind, ok := exactlyOneObject(p, "Automation Trigger Type", map[string]types.Object{
+	triggerKind, ok := exactlyOneObject(p, "Automation Trigger Type", "Configure exactly one supported variant.", map[string]types.Object{
 		"manual": trigger.Manual, "time": trigger.Time, "pull_request": trigger.PullRequest,
 	}, requireKnown, diags)
 	if !ok {
@@ -140,7 +140,7 @@ func validateTrigger(ctx context.Context, trigger TriggerModel, p path.Path, req
 	if diags.HasError() {
 		return
 	}
-	contextKind, ok := exactlyOneObject(p.AtName("context"), "Automation Trigger Context", map[string]types.Object{
+	contextKind, ok := exactlyOneObject(p.AtName("context"), "Automation Trigger Context", "Configure exactly one supported variant.", map[string]types.Object{
 		"projects": contextModel.Projects, "repositories": contextModel.Repositories, "agent": contextModel.Agent, "from_trigger": contextModel.FromTrigger,
 	}, requireKnown, diags)
 	if !ok {
@@ -287,8 +287,10 @@ func validateAction(ctx context.Context, action ActionModel, p path.Path, requir
 	}
 }
 
+const stepTypeDetail = "Configure exactly one of task, agent, or pull_request per step. The provider does not support report steps."
+
 func validateStep(ctx context.Context, step StepModel, p path.Path, requireKnown bool, diags *diag.Diagnostics) {
-	kind, ok := exactlyOneObject(p, "Automation Step Type", map[string]types.Object{
+	kind, ok := exactlyOneObject(p, "Automation Step Type", stepTypeDetail, map[string]types.Object{
 		"task": step.Task, "agent": step.Agent, "pull_request": step.PullRequest,
 	}, requireKnown, diags)
 	if !ok {
@@ -321,7 +323,7 @@ func validateStep(ctx context.Context, step StepModel, p path.Path, requireKnown
 	}
 }
 
-func exactlyOneObject(p path.Path, label string, values map[string]types.Object, requireKnown bool, diags *diag.Diagnostics) (string, bool) {
+func exactlyOneObject(p path.Path, label, invalidDetail string, values map[string]types.Object, requireKnown bool, diags *diag.Diagnostics) (string, bool) {
 	var selected string
 	known, unknown := 0, 0
 	for name, value := range values {
@@ -344,7 +346,7 @@ func exactlyOneObject(p path.Path, label string, values map[string]types.Object,
 		diags.AddAttributeError(p, "Unknown "+label, "All values must be known before apply.")
 		return "", false
 	}
-	diags.AddAttributeError(p, "Invalid "+label, "Configure exactly one supported variant.")
+	diags.AddAttributeError(p, "Invalid "+label, invalidDetail)
 	return "", false
 }
 

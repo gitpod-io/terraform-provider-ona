@@ -365,12 +365,9 @@ func unsupportedWorkflowReason(workflow *v1.Workflow) string {
 	if spec == nil {
 		return "The automation has no specification and cannot be managed by ona_automation."
 	}
-	if spec.GetReport() != nil {
-		return "The automation configures a report action, which is not supported by ona_automation. Remove the report before importing it."
-	}
 	for _, step := range spec.GetAction().GetSteps() {
 		if step.GetReport() != nil {
-			return "The automation contains a report step, which is not supported by ona_automation. Remove the report step before importing it."
+			return "The automation contains a report step. To manage this automation with Terraform, remove the report step in Ona or replace it with a task, agent, or pull_request step."
 		}
 	}
 	for _, trigger := range spec.GetTriggers() {
@@ -537,8 +534,6 @@ func principalToString(value v1.Principal) (string, bool) {
 		return "runner", true
 	case v1.Principal_PRINCIPAL_ENVIRONMENT:
 		return "environment", true
-	case v1.Principal_PRINCIPAL_RUNNER_MANAGER:
-		return "runner_manager", true
 	default:
 		return "", false
 	}

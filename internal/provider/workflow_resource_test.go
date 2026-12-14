@@ -191,6 +191,46 @@ func TestAccAutomationResource(t *testing.T) {
 	})
 }
 
+func TestAccAutomationResourceGPT6Models(t *testing.T) {
+	t.Parallel()
+
+	for _, model := range []string{
+		"gpt-6-astra", "gpt-6-sol", "gpt-6-luna",
+		"gpt-6.1-sol", "gpt-6.1-terra",
+		"gpt-6.2-sol", "gpt-6.2-astra",
+	} {
+		t.Run(model, func(t *testing.T) {
+			t.Parallel()
+
+			server := newWorkflowAPIServer(t)
+			t.Cleanup(server.Close)
+			settings := fmt.Sprintf("\n  codex_settings = { model = %q }\n", model)
+			config := testAccWorkflowConfigWithCodexSettings(server.URL, "Nightly checks", "Runs checks", "make test", false, false, settings)
+
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config: config,
+						Check:  resource.TestCheckResourceAttr("ona_automation.test", "codex_settings.model", model),
+					},
+					{
+						Config:           config,
+						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+					},
+					{
+						ResourceName:            "ona_automation.test",
+						ImportState:             true,
+						ImportStateVerify:       true,
+						ImportStateVerifyIgnore: []string{"action.limits.max_time"},
+					},
+				},
+			})
+		})
+	}
+}
+
 func TestAccAutomationsDataSource(t *testing.T) {
 	t.Parallel()
 
@@ -422,14 +462,74 @@ func TestAccAutomationsDataSourceAPIError(t *testing.T) {
 	})
 }
 
+func TestAccAutomationInvalidActionConfig(t *testing.T) {
+	t.Parallel()
+
+	const stepError = `(?s)Invalid Automation Step Type.*Configure exactly one of task, agent, or pull_request.*report steps`
+	tests := []struct {
+		Name     string
+		Extra    string
+		Steps    string
+		Expected string
+	}{
+		{
+			Name:     "top_level_report",
+			Extra:    `report = {}`,
+			Steps:    `[{ task = { command = "make test" } }]`,
+			Expected: `An argument named "report" is not expected here`,
+		},
+		{
+			Name:     "report_step",
+			Steps:    `[{ report = {} }]`,
+			Expected: stepError,
+		},
+		{
+			Name:     "multiple_step_types",
+			Steps:    `[{ task = { command = "make test" }, agent = { prompt = "Review changes" } }]`,
+			Expected: stepError,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.Name, func(t *testing.T) {
+			t.Parallel()
+
+			server := newWorkflowAPIServer(t)
+			t.Cleanup(server.Close)
+			config := fmt.Sprintf(`
+provider "ona" {
+  host  = %q
+  token = "test-token"
+}
+
+resource "ona_automation" "test" {
+  name = "Invalid action"
+  %s
+  triggers = [{ manual = {}, context = { projects = { project_ids = [%q] } } }]
+  action = {
+    limits = { max_parallel = 1, max_total = 1 }
+    steps  = %s
+  }
+}
+`, server.URL, tc.Extra, workflowProjectID, tc.Steps)
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				Steps: []resource.TestStep{{
+					Config:      config,
+					PlanOnly:    true,
+					ExpectError: regexp.MustCompile(tc.Expected),
+				}},
+			})
+		})
+	}
+}
+
 func TestAccWorkflowUnsupportedImport(t *testing.T) {
 	t.Parallel()
 
 	server := newWorkflowAPIServer(t)
 	t.Cleanup(server.Close)
-	workflow := testAPIWorkflow(workflowUnsupportedID, "Unsupported")
-	workflow.Spec.Report = &v1.WorkflowAction{Limits: &v1.WorkflowAction_Limits{MaxParallel: 1, MaxTotal: 1}, Steps: []*v1.WorkflowStep{{Step: &v1.WorkflowStep_Report_{Report: &v1.WorkflowStep_Report{}}}}}
-	server.service.seed(workflow)
+	server.service.seed(testWorkflowWithReportStep(workflowUnsupportedID, "Unsupported"))
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
@@ -439,7 +539,7 @@ func TestAccWorkflowUnsupportedImport(t *testing.T) {
 			ResourceName:  "ona_automation.test",
 			ImportState:   true,
 			ImportStateId: workflowUnsupportedID,
-			ExpectError:   regexp.MustCompile("Unsupported Ona Automation"),
+			ExpectError:   regexp.MustCompile(`(?s)The automation contains a report step.*remove the report step in Ona.*task,\s+agent,\s+or\s+pull_request`),
 		}},
 	})
 }
@@ -1049,6 +1149,21 @@ func testAPIWorkflow(id, name string) *v1.Workflow {
 		},
 		WebhookUrl: "https://example.com/workflows/" + id + "/webhooks",
 	}
+}
+
+func testWorkflowWithReportStep(id, name string) *v1.Workflow {
+	workflow := testAPIWorkflow(id, name)
+	report := &v1.WorkflowStep_Report{
+		Outputs: []*v1.WorkflowStep_Report_OutputSpec{{
+			Key: "tests_passed", Title: "Tests passed",
+			Schema:     &v1.WorkflowStep_Report_OutputSpec_Boolean{Boolean: &v1.WorkflowStep_Report_BooleanSchema{}},
+			Extraction: &v1.WorkflowStep_Report_OutputSpec_Prompt{Prompt: "Report whether the tests passed"},
+		}},
+	}
+	workflow.Spec.Action.Steps = append(workflow.Spec.Action.Steps, &v1.WorkflowStep{
+		Step: &v1.WorkflowStep_Report_{Report: report},
+	})
+	return workflow
 }
 
 func testImportedAPIWorkflow(agentID string) *v1.Workflow {

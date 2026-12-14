@@ -34,6 +34,9 @@ var (
 	agentValues      = []string{agentOna, agentCodex}
 	codexModelValues = []string{
 		"gpt-5.5", "gpt-5.4", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
+		"gpt-6-astra", "gpt-6-sol", "gpt-6-luna",
+		"gpt-6.1-sol", "gpt-6.1-terra",
+		"gpt-6.2-sol", "gpt-6.2-astra",
 	}
 	codexReasoningEffortValues = []string{"low", "medium", "high", "xhigh"}
 	codexServiceTierValues     = []string{"fast"}
@@ -147,6 +150,20 @@ func codexModelFromString(value string) (v1.CodexOpenAIModel, bool) {
 		return v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_5_6_TERRA, true
 	case "gpt-5.6-luna":
 		return v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_5_6_LUNA, true
+	case "gpt-6-astra":
+		return v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_ASTRA, true
+	case "gpt-6-sol":
+		return v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_SOL, true
+	case "gpt-6-luna":
+		return v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_LUNA, true
+	case "gpt-6.1-sol":
+		return v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_1_SOL, true
+	case "gpt-6.1-terra":
+		return v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_1_TERRA, true
+	case "gpt-6.2-sol":
+		return v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_2_SOL, true
+	case "gpt-6.2-astra":
+		return v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_2_ASTRA, true
 	default:
 		return v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_UNSPECIFIED, false
 	}
@@ -170,6 +187,20 @@ func codexModelToString(value v1.CodexOpenAIModel) (string, bool) {
 		return "gpt-5.6-terra", true
 	case v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_5_6_LUNA:
 		return "gpt-5.6-luna", true
+	case v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_ASTRA:
+		return "gpt-6-astra", true
+	case v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_SOL:
+		return "gpt-6-sol", true
+	case v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_LUNA:
+		return "gpt-6-luna", true
+	case v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_1_SOL:
+		return "gpt-6.1-sol", true
+	case v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_1_TERRA:
+		return "gpt-6.1-terra", true
+	case v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_2_SOL:
+		return "gpt-6.2-sol", true
+	case v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_2_ASTRA:
+		return "gpt-6.2-astra", true
 	default:
 		return "", false
 	}

@@ -22,10 +22,7 @@ The provider supports:
 - Codex agent selection and in-place migration from the Ona agent
 - Codex model, reasoning-effort, and service-tier settings
 
-It does not model:
-
-- Top-level report actions
-- Report steps
+The provider cannot import or manage automations with report steps. Terraform queries omit these automations.
 
 The `agent` attribute defaults to `codex`. Imported automations that use the Ona agent report `ona`; change `agent` to `codex`, or omit it so the default applies, to migrate the existing automation in place. The automation ID and webhook URL remain unchanged. New automations and updates cannot use `agent = "ona"`.
 
@@ -127,7 +124,7 @@ resource "ona_automation" "nightly_checks" {
 Required:
 
 - `limits` (Attributes) Action execution limits. Organization tiering may impose lower server-side caps. (see [below for nested schema](#nestedatt--action--limits))
-- `steps` (Attributes List) Ordered action steps. Configure between 1 and 50 entries. (see [below for nested schema](#nestedatt--action--steps))
+- `steps` (Attributes List) Configure 1 to 50 steps in execution order. Each step must contain exactly one of `task`, `agent`, or `pull_request`. The provider does not support report steps. (see [below for nested schema](#nestedatt--action--steps))
 
 <a id="nestedatt--action--limits"></a>
 ### Nested Schema for `action.limits`
@@ -280,7 +277,7 @@ Required:
 
 Optional:
 
-- `model` (String) Codex model. Supported values are `gpt-5.5`, `gpt-5.4`, `gpt-5.6-sol`, `gpt-5.6-terra`, and `gpt-5.6-luna`. Deprecated model values remain readable for existing automations but cannot be configured.
+- `model` (String) Codex model. Supported values are `gpt-5.5`, `gpt-5.4`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-6-astra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6.2-sol`, and `gpt-6.2-astra`. GPT-6.1 Terra and both GPT-6.2 models require rollout access and an organization model grant in Ona. Deprecated model values remain readable for existing automations but cannot be configured.
 - `reasoning_effort` (String) Codex reasoning effort. Supported values are `low`, `medium`, `high`, and `xhigh`. Feature-flagged `max` and `ultra` values remain readable for existing automations but cannot be configured.
 - `service_tier` (String) Codex service tier. The supported value is `fast`.
 

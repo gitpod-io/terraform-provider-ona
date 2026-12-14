@@ -39,7 +39,7 @@ func resourceSchema() resourceschema.Schema {
 				Attributes: map[string]resourceschema.Attribute{
 					"model": resourceschema.StringAttribute{
 						Optional:            true,
-						MarkdownDescription: "Codex model. Supported values are `gpt-5.5`, `gpt-5.4`, `gpt-5.6-sol`, `gpt-5.6-terra`, and `gpt-5.6-luna`. Deprecated model values remain readable for existing automations but cannot be configured.",
+						MarkdownDescription: "Codex model. Supported values are `gpt-5.5`, `gpt-5.4`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-6-astra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6.2-sol`, and `gpt-6.2-astra`. GPT-6.1 Terra and both GPT-6.2 models require rollout access and an organization model grant in Ona. Deprecated model values remain readable for existing automations but cannot be configured.",
 					},
 					"reasoning_effort": resourceschema.StringAttribute{
 						Optional:            true,
@@ -225,7 +225,7 @@ func actionResourceAttributes() map[string]resourceschema.Attribute {
 		},
 		"steps": resourceschema.ListNestedAttribute{
 			Required:            true,
-			MarkdownDescription: "Ordered action steps. Configure between 1 and 50 entries.",
+			MarkdownDescription: "Configure 1 to 50 steps in execution order. Each step must contain exactly one of `task`, `agent`, or `pull_request`. The provider does not support report steps.",
 			NestedObject: resourceschema.NestedAttributeObject{
 				Attributes: map[string]resourceschema.Attribute{
 					"task": resourceschema.SingleNestedAttribute{

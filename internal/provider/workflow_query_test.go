@@ -30,8 +30,7 @@ func TestAccAutomationQuery(t *testing.T) {
 	ona := testAPIWorkflow(workflowAccID2, "Nightly Checks")
 	ona.Spec.AgentId = workflowOnaAgentID
 	ona.Spec.Triggers[0].GetContext().GetProjects().ProjectIds = nil
-	report := testAPIWorkflow(workflowAccID3, "Weekly Report")
-	report.Spec.Report = &v1.WorkflowAction{}
+	report := testWorkflowWithReportStep(workflowAccID3, "Weekly Report")
 	legacy := testAPIWorkflow(automationQueryLegacyID, "Legacy Pull Request")
 	legacy.Spec.Triggers = []*v1.WorkflowTrigger{{
 		Trigger: &v1.WorkflowTrigger_PullRequest_{PullRequest: &v1.WorkflowTrigger_PullRequest{}},
@@ -89,8 +88,7 @@ func TestAccAutomationQueryLimitContinuesPastExcludedAutomations(t *testing.T) {
 	t.Cleanup(server.Close)
 	valid := testAPIWorkflow(workflowAccID1, "Importable")
 	valid.Spec.AgentId = workflowCodexAgentID
-	report := testAPIWorkflow(workflowAccID2, "Excluded")
-	report.Spec.Report = &v1.WorkflowAction{}
+	report := testWorkflowWithReportStep(workflowAccID2, "Excluded")
 	server.service.seed(valid)
 	server.service.seed(report)
 

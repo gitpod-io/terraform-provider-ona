@@ -501,8 +501,6 @@ func principalToString(principal v1.Principal) string {
 		return "runner"
 	case v1.Principal_PRINCIPAL_ENVIRONMENT:
 		return "environment"
-	case v1.Principal_PRINCIPAL_RUNNER_MANAGER:
-		return "runner_manager"
 	default:
 		return ""
 	}

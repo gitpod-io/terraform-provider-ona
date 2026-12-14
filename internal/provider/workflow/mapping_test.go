@@ -277,6 +277,13 @@ func TestCodexModelMapping(t *testing.T) {
 		{Name: "gpt_5_6_sol", Local: "gpt-5.6-sol", Remote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_5_6_SOL, Expected: Expectation{FromRemote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_5_6_SOL, FromOK: true, ToLocal: "gpt-5.6-sol", ToOK: true}},
 		{Name: "gpt_5_6_terra", Local: "gpt-5.6-terra", Remote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_5_6_TERRA, Expected: Expectation{FromRemote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_5_6_TERRA, FromOK: true, ToLocal: "gpt-5.6-terra", ToOK: true}},
 		{Name: "gpt_5_6_luna", Local: "gpt-5.6-luna", Remote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_5_6_LUNA, Expected: Expectation{FromRemote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_5_6_LUNA, FromOK: true, ToLocal: "gpt-5.6-luna", ToOK: true}},
+		{Name: "gpt_6_astra", Local: "gpt-6-astra", Remote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_ASTRA, Expected: Expectation{FromRemote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_ASTRA, FromOK: true, ToLocal: "gpt-6-astra", ToOK: true}},
+		{Name: "gpt_6_sol", Local: "gpt-6-sol", Remote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_SOL, Expected: Expectation{FromRemote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_SOL, FromOK: true, ToLocal: "gpt-6-sol", ToOK: true}},
+		{Name: "gpt_6_luna", Local: "gpt-6-luna", Remote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_LUNA, Expected: Expectation{FromRemote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_LUNA, FromOK: true, ToLocal: "gpt-6-luna", ToOK: true}},
+		{Name: "gpt_6_1_sol", Local: "gpt-6.1-sol", Remote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_1_SOL, Expected: Expectation{FromRemote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_1_SOL, FromOK: true, ToLocal: "gpt-6.1-sol", ToOK: true}},
+		{Name: "gpt_6_1_terra", Local: "gpt-6.1-terra", Remote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_1_TERRA, Expected: Expectation{FromRemote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_1_TERRA, FromOK: true, ToLocal: "gpt-6.1-terra", ToOK: true}},
+		{Name: "gpt_6_2_sol", Local: "gpt-6.2-sol", Remote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_2_SOL, Expected: Expectation{FromRemote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_2_SOL, FromOK: true, ToLocal: "gpt-6.2-sol", ToOK: true}},
+		{Name: "gpt_6_2_astra", Local: "gpt-6.2-astra", Remote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_2_ASTRA, Expected: Expectation{FromRemote: v1.CodexOpenAIModel_CODEX_OPEN_AI_MODEL_GPT_6_2_ASTRA, FromOK: true, ToLocal: "gpt-6.2-astra", ToOK: true}},
 		{Name: "deprecated_mini_canonicalizes_on_read", Local: "gpt-5.4-mini", Remote: codexOpenAIModelGPT54Mini, Expected: Expectation{ToLocal: "gpt-5.4", ToOK: true}},
 		{Name: "unsupported", Local: "future", Remote: v1.CodexOpenAIModel(99), Expected: Expectation{}},
 	}
@@ -478,6 +485,11 @@ func TestValidateCodexSettings(t *testing.T) {
 	empty := func() CodexSettingsModel {
 		return CodexSettingsModel{Model: types.StringNull(), ReasoningEffort: types.StringNull(), ServiceTier: types.StringNull()}
 	}
+	withModel := func(model string) types.Object {
+		settings := empty()
+		settings.Model = types.StringValue(model)
+		return mustObjectValue(t, codexSettingsAttributeTypes, settings)
+	}
 	tests := []struct {
 		Name         string
 		Settings     types.Object
@@ -502,6 +514,13 @@ func TestValidateCodexSettings(t *testing.T) {
 			RequireKnown: true,
 			Expected:     []string{"Unknown String Value"},
 		},
+		{Name: "accepts_gpt_6_astra", Settings: withModel("gpt-6-astra")},
+		{Name: "accepts_gpt_6_sol", Settings: withModel("gpt-6-sol")},
+		{Name: "accepts_gpt_6_luna", Settings: withModel("gpt-6-luna")},
+		{Name: "accepts_gpt_6_1_sol", Settings: withModel("gpt-6.1-sol")},
+		{Name: "accepts_gpt_6_1_terra", Settings: withModel("gpt-6.1-terra")},
+		{Name: "accepts_gpt_6_2_sol", Settings: withModel("gpt-6.2-sol")},
+		{Name: "accepts_gpt_6_2_astra", Settings: withModel("gpt-6.2-astra")},
 		{
 			Name: "rejects_invalid_model",
 			Settings: mustObjectValue(t, codexSettingsAttributeTypes, CodexSettingsModel{
@@ -581,15 +600,6 @@ func TestUnsupportedWorkflowReason(t *testing.T) {
 			Expected: Expectation{},
 		},
 		{
-			Name: "report_action",
-			Workflow: func() *v1.Workflow {
-				workflow := testRemoteWorkflow()
-				workflow.Spec.Report = &v1.WorkflowAction{}
-				return workflow
-			}(),
-			Expected: Expectation{Reason: "The automation configures a report action, which is not supported by ona_automation. Remove the report before importing it."},
-		},
-		{
 			Name: "accepts_unknown_agent",
 			Workflow: func() *v1.Workflow {
 				workflow := testRemoteWorkflow()
@@ -614,7 +624,7 @@ func TestUnsupportedWorkflowReason(t *testing.T) {
 				workflow.Spec.Action.Steps = append(workflow.Spec.Action.Steps, &v1.WorkflowStep{Step: &v1.WorkflowStep_Report_{Report: &v1.WorkflowStep_Report{}}})
 				return workflow
 			}(),
-			Expected: Expectation{Reason: "The automation contains a report step, which is not supported by ona_automation. Remove the report step before importing it."},
+			Expected: Expectation{Reason: "The automation contains a report step. To manage this automation with Terraform, remove the report step in Ona or replace it with a task, agent, or pull_request step."},
 		},
 		{
 			Name: "legacy_pull_request",
@@ -1111,7 +1121,6 @@ func TestImportableWorkflow(t *testing.T) {
 		{Name: "nil_workflow", Expected: false},
 		{Name: "missing_specification", Input: &v1.Workflow{}, Expected: false},
 		{Name: "deleting", Input: &v1.Workflow{Spec: &v1.Workflow_Spec{Deleting: true, Action: &v1.WorkflowAction{}}}, Expected: false},
-		{Name: "report_action", Input: &v1.Workflow{Spec: &v1.Workflow_Spec{Action: &v1.WorkflowAction{}, Report: &v1.WorkflowAction{}}}, Expected: false},
 		{Name: "report_step", Input: &v1.Workflow{Spec: &v1.Workflow_Spec{Action: &v1.WorkflowAction{Steps: []*v1.WorkflowStep{{Step: &v1.WorkflowStep_Report_{Report: &v1.WorkflowStep_Report{}}}}}}}, Expected: false},
 		{Name: "legacy_pull_request_trigger", Input: &v1.Workflow{Spec: &v1.Workflow_Spec{Action: &v1.WorkflowAction{}, Triggers: []*v1.WorkflowTrigger{{Trigger: &v1.WorkflowTrigger_PullRequest_{PullRequest: &v1.WorkflowTrigger_PullRequest{}}}}}}, Expected: false},
 		{Name: "supported", Input: &v1.Workflow{Spec: &v1.Workflow_Spec{Action: &v1.WorkflowAction{}}}, Expected: true},
